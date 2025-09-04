@@ -27,3 +27,27 @@ I set-up the assets and the DuckDB resource with
 The DuckDB resource is flat-out copied from the [dagster-essentials](https://courses.dagster.io/courses/take/dagster-essentials/multimedia/48101858-setting-up-a-database-resource) module.
 
 One thing I don't like is that the table is created new every time the code is run, so I will not be retaining any previous data - only the current day.
+
+
+## Checking
+
+I can check the resulting database using python in the terminal:
+
+```python
+>>> import duckdb
+>>> conn = duckdb.connect("data/staging/data.duckdb")
+>>> pt_df = conn.execute("SELECT * FROM pt_townsand_clean").fetch_df()
+>>> df = pt_df.drop_duplicates().reindex()
+```
+
+Or using the `duckdb` CLI (installed with `brew`):
+
+```bash
+% brew install duckdb
+% duckdb data/staging/data.duckdb
+DuckDB v1.3.2 (Ossivalis) 0b83e5d2f6
+Enter ".help" for usage hints.
+D show all tables;
+D select * from pt_townsand_clean;
+D select distinct * from pt_townsand_clean order by datetime;
+```
