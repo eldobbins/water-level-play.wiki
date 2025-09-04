@@ -1,0 +1,29 @@
+## Overview
+
+I developed a system that queries the CO-OPs API to get real-time data from Port Townsend, WA.  The url is:
+
+```python
+    url = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?'\
+        'date=today&station=9444900&'\
+        'product=water_level&datum=MLLW&time_zone=gmt&units=english&'\
+        'application=DataAPI_Sample&format=json'
+```
+
+The data goes directly into a local DuckDB database stored in `/data/staging`. The location of the database is defined in `.env`
+
+Another asset makes a new table with renamed columns, and modifies the data quality flags slightly. Then a plot is made that color codes the water level according to the error codes. Most of the erroneous points are because of scatter in the original data before the average to 6 minutes.
+<img width="833" height="873" alt="port_townsand" src="https://github.com/user-attachments/assets/f3a8382a-0acf-4b8a-a61f-74cdfaeed0e1" />
+
+## Set-up
+
+I set-up the assets and the DuckDB resource with
+
+```bash
+% dg scaffold defs dagster.asset assets/water_level.p
+% dg scaffold defs dagster.resources resources.py
+% dg scaffold defs dagster.asset assets/plots.py
+```
+
+The DuckDB resource is flat-out copied from the [dagster-essentials](https://courses.dagster.io/courses/take/dagster-essentials/multimedia/48101858-setting-up-a-database-resource) module.
+
+One thing I don't like is that the table is created new every time the code is run, so I will not be retaining any previous data - only the current day.
