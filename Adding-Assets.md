@@ -26,18 +26,19 @@ I set-up the assets and the DuckDB resource with
 
 The DuckDB resource is flat-out copied from the [dagster-essentials](https://courses.dagster.io/courses/take/dagster-essentials/multimedia/48101858-setting-up-a-database-resource) module.
 
-One thing I don't like is that the table is created new every time the code is run, so I will not be retaining any previous data - only the current day.
+One thing I don't like is that using the code based on the dagster-essentials course, the table is created new every time the code is run, so I will not be retaining any previous data - only the current day.
 
 
 ## Checking
 
-I can check the resulting database using python in the terminal:
+I can check the resulting database using python in the terminal (and clear out the dups):
 
 ```python
->>> import duckdb
->>> conn = duckdb.connect("data/staging/data.duckdb")
->>> pt_df = conn.execute("SELECT * FROM pt_townsand_clean").fetch_df()
->>> df = pt_df.drop_duplicates().reindex()
+import duckdb
+conn = duckdb.connect("data/staging/data.duckdb")
+pt_df = conn.execute("SELECT * FROM pt_townsand_clean").fetch_df()
+df = pt_df.drop_duplicates(ignore_index=True)
+conn.execute("CREATE OR REPLACE TABLE pt_townsand_clean AS SELECT * FROM df")
 ```
 
 Or using the `duckdb` CLI (installed with `brew`):
@@ -51,3 +52,21 @@ D show all tables;
 D select * from pt_townsand_clean;
 D select distinct * from pt_townsand_clean order by datetime;
 ```
+
+Or using DBeaver Community (`brew install --cask dbeaver-community`, but I also accidentally downloaded a version that costs money from https://dbeaver.com/download/lite/)
+
+- open DBeaver
+- open a connection to the DuckDB file by clicking the (plug +) icon. Had to download the driver for DuckDB but it knew which automatically.
+- navigate to the table and there is the data in a spreadsheet looking thing
+- for queries, click `sql` to open a new command window and execute commands like `select * from pt_townsand_clean where value between 8 and 9 order by datetime desc;`
+
+## Fine-tune
+
+I got the last record in the clean table and then filtered the incoming data to only records after that time. This should stop duplicate records.
+
+``` python
+last_time = conn.execute("select datetime from pt_townsand_clean order by datetime desc limit 1;").fetchone()[0]
+```
+
+`fetchone` returns the query result as a tuple. `fetchmany` returns a list of tuples.  So you have to use an index to get the actual value.
+
